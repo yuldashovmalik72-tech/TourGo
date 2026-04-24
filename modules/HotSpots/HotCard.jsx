@@ -4,11 +4,11 @@ import { motion } from "framer-motion";
 import { FaCalendarAlt, FaRegClock, FaStar } from "react-icons/fa";
 import { FaArrowRight } from "react-icons/fa6";
 import Link from "next/link";
+import Image from "next/image";
 
 export default function HotCard({ data, time }) {
     const [isMounted, setIsMounted] = useState(false);
 
-    // Komponent mount bo'lganini aniqlash (Xatolikni oldini olish uchun)
     useEffect(() => {
         setIsMounted(true);
     }, []);
@@ -40,20 +40,22 @@ export default function HotCard({ data, time }) {
                             className="bg-[#0d1a12] border border-white/5 rounded-[2rem] overflow-hidden group hover:border-[#10b981]/30 transition-all duration-500"
                         >
                             <div className="relative h-60 overflow-hidden">
-                                <img
+                                <Image
                                     src={item.img}
                                     alt={item.title}
-                                    className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700"
+                                    fill
+                                    sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 25vw"
+                                    className="object-cover group-hover:scale-110 transition-transform duration-700"
                                 />
                                 <div className="absolute inset-0 bg-gradient-to-t from-[#0d1a12] via-transparent to-transparent" />
 
                                 {item.sale > 0 && (
-                                    <div className="absolute top-4 left-4 bg-red-500 text-white text-[10px] font-black px-3 py-1 rounded-full uppercase">
+                                    <div className="absolute top-4 left-4 bg-red-500 text-white text-[10px] font-black px-3 py-1 rounded-full uppercase z-10">
                                         {item.sale}% OFF
                                     </div>
                                 )}
 
-                                <div className="absolute top-4 right-4 bg-black/40 backdrop-blur-md text-[#fbbf24] text-xs font-bold px-3 py-1.5 rounded-2xl flex items-center gap-1.5 border border-white/10">
+                                <div className="absolute top-4 right-4 bg-black/40 backdrop-blur-md text-[#fbbf24] text-xs font-bold px-3 py-1.5 rounded-2xl flex items-center gap-1.5 border border-white/10 z-10">
                                     <FaStar /> {item.star}%
                                 </div>
                             </div>

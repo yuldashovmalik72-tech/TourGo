@@ -1,313 +1,220 @@
-"use client"
-import React, { useEffect, useRef } from 'react'
+"use client";
+import React, { useEffect, useRef, useState } from "react";
 
-export default  function SalesSwiper() {
-    const canvasRef = useRef(null)
+export default function SalesSwiper() {
+    const canvasRef = useRef(null);
+    const [mounted, setMounted] = useState(false);
+    const [visibleIds, setVisibleIds] = useState(new Set());
 
     useEffect(() => {
-        // inject keyframe
-        const style = document.createElement('style')
-        style.textContent = `
-      @keyframes charIn {
-        from { opacity:0; transform:translateY(8px); }
-        to   { opacity:1; transform:translateY(0); }
-      }
-      .sw-char { display:inline-block; opacity:0; }
-    `
-        document.head.appendChild(style)
+        setMounted(true);
 
-        // ── TYPEWRITER ──────────────────────────────────────────
-        function type(el, text, delay, speed = 55) {
-            return new Promise(res => {
+        // TYPEWRITER funksiyasi
+        const type = async (id, text, delay, speed = 50) => {
+            const el = document.getElementById(id);
+            if (!el) return;
+            return new Promise((res) => {
                 setTimeout(() => {
-                    el.innerHTML = ''
-                        ;[...text].forEach((ch, i) => {
-                            const s = document.createElement('span')
-                            s.className = 'sw-char'
-                            s.textContent = ch === ' ' ? '\u00A0' : ch
-                            s.style.animation = `charIn 0.25s ease ${i * speed}ms forwards`
-                            el.appendChild(s)
-                        })
-                    setTimeout(res, text.length * speed + 200)
-                }, delay)
-            })
-        }
+                    el.innerHTML = "";
+                    [...text].forEach((ch, i) => {
+                        const s = document.createElement("span");
+                        s.className = "inline-block opacity-0 animate-[charIn_0.4s_ease_forwards]";
+                        s.style.animationDelay = `${i * speed}ms`;
+                        s.textContent = ch === " " ? "\u00A0" : ch;
+                        el.appendChild(s);
+                    });
+                    setTimeout(res, text.length * speed + 200);
+                }, delay);
+            });
+        };
 
-        ; (async () => {
-            setTimeout(() => {
-                const ey = document.getElementById('sw-ey')
-                if (ey) ey.style.color = 'rgba(160,220,130,0.85)'
-            }, 300)
+        // Animatsiyalarni ketma-ket ishga tushirish
+        (async () => {
+            const show = (id, delay) => {
+                setTimeout(() => {
+                    // Muhim: React render qilishi uchun yangi Set nusxasini yaratamiz
+                    setVisibleIds((prev) => new Set([...prev, id]));
+                }, delay);
+            };
 
-            await type(document.getElementById('sw-t1'), 'Visit Now —', 700)
-            await type(document.getElementById('sw-t2'), 'Save Money', 50)
+            show("sw-ey", 300);
+            await type("sw-t1", "HOZIROQ", 500, 100);
+            await type("sw-t2", "SAYOHAT QILING", 100, 80);
 
-            setTimeout(() => {
-                const dv = document.getElementById('sw-dv')
-                if (dv) dv.style.opacity = '1'
-            }, 100)
-            setTimeout(() => {
-                const sb = document.getElementById('sw-sb')
-                if (sb) sb.style.color = 'rgba(244,249,240,0.5)'
-            }, 400)
-            setTimeout(() => {
-                const bt = document.getElementById('sw-bt')
-                if (bt) bt.style.opacity = '1'
-            }, 700)
-            setTimeout(() => { document.getElementById('sw-s0').style.opacity = '1' }, 900)
-            setTimeout(() => { document.getElementById('sw-s1').style.opacity = '1' }, 1100)
-            setTimeout(() => { document.getElementById('sw-s2').style.opacity = '1' }, 1300)
-        })()
+            show("sw-dv", 100);
+            show("sw-sb", 300);
+            show("sw-bt", 600);
+            show("sw-s0", 900);
+            show("sw-s1", 1100);
+            show("sw-s2", 1300);
+        })();
 
-        // ── PLANES ──────────────────────────────────────────────
-        const cv = canvasRef.current
-        if (!cv) return
-        const ctx = cv.getContext('2d')
+        // CANVAS: Samolyotlar va izlar
+        const cv = canvasRef.current;
+        if (!cv) return;
+        const ctx = cv.getContext("2d");
 
-        const resize = () => { cv.width = cv.offsetWidth; cv.height = cv.offsetHeight }
-        resize()
-        window.addEventListener('resize', resize)
-
-        function inSafe(x, y) {
-            const w = cv.width, h = cv.height
-            const rx = w * 0.36, ry = h * 0.30
-            const dx = (x - w / 2) / rx
-            const dy = (y - h / 2) / ry
-            return dx * dx + dy * dy < 1
-        }
+        const resize = () => {
+            cv.width = window.innerWidth;
+            cv.height = window.innerHeight;
+        };
+        resize();
+        window.addEventListener("resize", resize);
 
         class Plane {
-            constructor() { this.init() }
+            constructor() {
+                this.init();
+            }
 
             init() {
-                const w = cv.width, h = cv.height
-                const side = Math.floor(Math.random() * 4)
-                if (side === 0) { this.x = Math.random() * w; this.y = -15 }
-                else if (side === 1) { this.x = w + 15; this.y = Math.random() * h }
-                else if (side === 2) { this.x = Math.random() * w; this.y = h + 15 }
-                else { this.x = -15; this.y = Math.random() * h }
+                const w = window.innerWidth;
+                const h = window.innerHeight;
+                const side = Math.floor(Math.random() * 4);
+                
+                // Boshlang'ich nuqta
+                if (side === 0) { this.x = Math.random() * w; this.y = -20; }
+                else if (side === 1) { this.x = w + 20; this.y = Math.random() * h; }
+                else if (side === 2) { this.x = Math.random() * w; this.y = h + 20; }
+                else { this.x = -20; this.y = Math.random() * h; }
 
-                let tx, ty, tries = 0
-                do {
-                    const angle = Math.random() * Math.PI * 2
-                    const r = 0.38 + Math.random() * 0.12
-                    tx = w / 2 + Math.cos(angle) * w * r
-                    ty = h / 2 + Math.sin(angle) * h * r
-                    tries++
-                } while (inSafe(tx, ty) && tries < 20)
-
-                const a = Math.atan2(ty - this.y, tx - this.x)
-                const sp = 0.5 + Math.random() * 0.5
-                this.vx = Math.cos(a) * sp
-                this.vy = Math.sin(a) * sp
-                this.size = 5 + Math.random() * 4
-                this.trail = []
-                this.maxTrail = 80 + Math.random() * 80
-                this.alpha = 0.5 + Math.random() * 0.4
+                // Nishon nuqta
+                const tx = Math.random() * w;
+                const ty = Math.random() * h;
+                const a = Math.atan2(ty - this.y, tx - this.x);
+                const sp = 0.8 + Math.random() * 1.5;
+                
+                this.vx = Math.cos(a) * sp;
+                this.vy = Math.sin(a) * sp;
+                this.size = 10 + Math.random() * 10;
+                this.trail = [];
+                this.maxTrail = 20;
             }
 
             update() {
-                const nx = this.x + this.vx
-                const ny = this.y + this.vy
-                if (inSafe(nx, ny)) {
-                    const w = cv.width, h = cv.height
-                    const dx = this.x - w / 2
-                    const dy = this.y - h / 2
-                    const len = Math.sqrt(dx * dx + dy * dy) || 1
-                    const sp = Math.sqrt(this.vx * this.vx + this.vy * this.vy)
-                    this.vx = (dx / len) * sp
-                    this.vy = (dy / len) * sp
+                this.x += this.vx;
+                this.y += this.vy;
+
+                this.trail.push({ x: this.x, y: this.y });
+                if (this.trail.length > this.maxTrail) this.trail.shift();
+
+                // Ekrandan chiqsa, qayta yaratish
+                if (this.x < -100 || this.x > window.innerWidth + 100 || 
+                    this.y < -100 || this.y > window.innerHeight + 100) {
+                    this.init();
                 }
-                this.trail.push({ x: this.x, y: this.y })
-                if (this.trail.length > this.maxTrail) this.trail.shift()
-                this.x += this.vx
-                this.y += this.vy
-                const w = cv.width, h = cv.height
-                if (this.x < -40 || this.x > w + 40 || this.y < -40 || this.y > h + 40) this.init()
             }
 
             draw() {
-                for (let i = 1; i < this.trail.length; i++) {
-                    const t = i / this.trail.length
-                    ctx.beginPath()
-                    ctx.moveTo(this.trail[i - 1].x, this.trail[i - 1].y)
-                    ctx.lineTo(this.trail[i].x, this.trail[i].y)
-                    ctx.strokeStyle = `rgba(74,222,128,${t * 0.55 * this.alpha})`
-                    ctx.lineWidth = 0.9
-                    ctx.stroke()
+                // Izni chizish
+                if (this.trail.length > 2) {
+                    ctx.beginPath();
+                    for (let i = 0; i < this.trail.length - 1; i++) {
+                        const opacity = (i / this.trail.length) * 0.4;
+                        ctx.strokeStyle = `rgba(255, 255, 255, ${opacity})`;
+                        ctx.lineWidth = 1.5;
+                        ctx.moveTo(this.trail[i].x, this.trail[i].y);
+                        ctx.lineTo(this.trail[i+1].x, this.trail[i+1].y);
+                        ctx.stroke();
+                    }
                 }
-                const angle = Math.atan2(this.vy, this.vx)
-                ctx.save()
-                ctx.translate(this.x, this.y)
-                ctx.rotate(angle)
-                ctx.globalAlpha = this.alpha
-                ctx.fillStyle = '#fff'
-                ctx.beginPath()
-                ctx.moveTo(this.size, 0)
-                ctx.lineTo(-this.size * .65, this.size * .38)
-                ctx.lineTo(-this.size * .28, 0)
-                ctx.lineTo(-this.size * .65, -this.size * .38)
-                ctx.closePath()
-                ctx.fill()
-                ctx.beginPath()
-                ctx.moveTo(this.size * .1, 0)
-                ctx.lineTo(-this.size * .35, this.size * .72)
-                ctx.lineTo(-this.size * .6, this.size * .6)
-                ctx.lineTo(-this.size * .1, 0)
-                ctx.closePath()
-                ctx.fill()
-                ctx.beginPath()
-                ctx.moveTo(this.size * .1, 0)
-                ctx.lineTo(-this.size * .35, -this.size * .72)
-                ctx.lineTo(-this.size * .6, -this.size * .6)
-                ctx.lineTo(-this.size * .1, 0)
-                ctx.closePath()
-                ctx.fill()
-                ctx.restore()
-                ctx.globalAlpha = 1
+
+                // Samolyot korpusi
+                const angle = Math.atan2(this.vy, this.vx);
+                ctx.save();
+                ctx.translate(this.x, this.y);
+                ctx.rotate(angle);
+                ctx.fillStyle = "rgba(255, 255, 255, 0.8)";
+                ctx.beginPath();
+                ctx.moveTo(this.size, 0);
+                ctx.lineTo(-this.size, this.size * 0.4);
+                ctx.lineTo(-this.size * 0.7, 0);
+                ctx.lineTo(-this.size, -this.size * 0.4);
+                ctx.fill();
+                ctx.restore();
             }
         }
 
-        const planes = Array.from({ length: 10 }, () => new Plane())
-        let raf
+        const planes = Array.from({ length: 12 }, () => new Plane());
+        let raf;
         const loop = () => {
-            ctx.clearRect(0, 0, cv.width, cv.height)
-            planes.forEach(p => { p.update(); p.draw() })
-            raf = requestAnimationFrame(loop)
-        }
-        const timer = setTimeout(loop, 1800)
+            ctx.clearRect(0, 0, cv.width, cv.height);
+            planes.forEach((p) => {
+                p.update();
+                p.draw();
+            });
+            raf = requestAnimationFrame(loop);
+        };
+        loop();
 
         return () => {
-            clearTimeout(timer)
-            cancelAnimationFrame(raf)
-            window.removeEventListener('resize', resize)
-            style.remove()
-        }
-    }, [])
+            window.removeEventListener("resize", resize);
+            cancelAnimationFrame(raf);
+        };
+    }, []);
 
-    const statStyle = {
-        textAlign: 'center',
-        opacity: 0,
-        transition: 'opacity 0.7s',
-    }
+    if (!mounted) return null;
 
     return (
-        <section
-            style={{
-                position: 'relative',
-                width: '100%',
-                height: '100vh',
-                overflow: 'hidden',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                background: '#071a0e',
-                fontFamily: "'Jost', sans-serif",
-            }}
-        >
-            {/* Background video */}
-            <video
-                style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', opacity: 0.38 }}
-                autoPlay muted loop playsInline
-            >
-                <source src="/videos/nature-travel.mp4" type="video/mp4" />
+        <section className="relative w-full h-screen overflow-hidden flex items-center justify-center bg-[#071a0e] font-sans">
+            {/* Shriflar va Keyframe */}
+            <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@1,300&display=swap" rel="stylesheet" />
+            <style dangerouslySetInnerHTML={{ __html: `
+                @keyframes charIn {
+                    from { opacity: 0; transform: translateY(10px); filter: blur(5px); }
+                    to { opacity: 1; transform: translateY(0); filter: blur(0); }
+                }
+            `}} />
+
+            {/* Video Background */}
+            <video className="absolute inset-0 w-full h-full object-cover opacity-30" autoPlay muted loop playsInline>
+                <source src="https://assets.mixkit.co/videos/preview/mixkit-landscape-of-mountains-and-lakes-from-the-air-32816-large.mp4" type="video/mp4" />
             </video>
 
-            {/* Overlay */}
-            <div style={{
-                position: 'absolute', inset: 0,
-                background: 'linear-gradient(to bottom, rgba(4,14,7,0.15) 0%, rgba(4,14,7,0.85) 100%)',
-            }} />
+            {/* Dark Overlay */}
+            <div className="absolute inset-0 bg-gradient-to-b from-black/20 to-[#071a0e]/90 z-[1]" />
 
-            {/* Plane canvas */}
-            <canvas
-                ref={canvasRef}
-                style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', zIndex: 2, pointerEvents: 'none' }}
-            />
+            {/* Canvas Layers */}
+            <canvas ref={canvasRef} className="absolute inset-0 w-full h-full z-[2] pointer-events-none" />
 
-            {/* Center content */}
-            <div style={{ position: 'relative', zIndex: 10, textAlign: 'center', width: '100%', padding: '0 24px' }}>
-
-                <p
-                    id="sw-ey"
-                    style={{
-                        fontWeight: 300, fontSize: 10, letterSpacing: 6,
-                        textTransform: 'uppercase', color: 'rgba(160,220,130,0)',
-                        marginBottom: 20, transition: 'color 0.8s',
-                    }}
-                >
-                    Exclusive Deals — Limited Time
+            {/* Main Content */}
+            <div className="relative z-10 text-center px-6 w-full max-w-6xl">
+                <p id="sw-ey" className={`text-[10px] tracking-[6px] uppercase text-[#a0e0a8] mb-6 transition-opacity duration-1000 ${visibleIds.has("sw-ey") ? "opacity-100" : "opacity-0"}`}>
+                    MAXSUS TAKLIF — CHEKLANGAN VAQT
                 </p>
 
-                <div style={{
-                    fontFamily: "'Cormorant Garamond', serif",
-                    fontWeight: 300, lineHeight: 1.05, color: '#f4f9f0',
-                    fontSize: 'clamp(3rem, 8vw, 5.5rem)',
-                }}>
-                    <div id="sw-t1" style={{ minHeight: '1.1em' }} />
-                    <div style={{ minHeight: '1.1em' }}>
-                        <em id="sw-t2" style={{ fontStyle: 'italic', color: '#7dcc85' }} />
-                    </div>
+                <div className="font-light leading-tight text-white text-[clamp(2.5rem,10vw,7rem)] mb-4" style={{ fontFamily: "'Cormorant Garamond', serif" }}>
+                    <div id="sw-t1" className="min-h-[1.1em] drop-shadow-2xl" />
+                    <div id="sw-t2" className="min-h-[1.1em] text-[#7dcc85] italic drop-shadow-lg" />
                 </div>
 
-                <div
-                    id="sw-dv"
-                    style={{
-                        display: 'flex', alignItems: 'center', justifyContent: 'center',
-                        gap: 12, margin: '20px 0', opacity: 0, transition: 'opacity 0.7s',
-                    }}
-                >
-                    <span style={{ display: 'block', width: 44, height: 0.5, background: 'rgba(125,204,133,0.4)' }} />
-                    <span style={{ color: 'rgba(125,204,133,0.65)', fontSize: 12 }}>✦</span>
-                    <span style={{ display: 'block', width: 44, height: 0.5, background: 'rgba(125,204,133,0.4)' }} />
+                <div id="sw-dv" className={`flex items-center justify-center gap-4 my-8 transition-opacity duration-1000 ${visibleIds.has("sw-dv") ? "opacity-100" : "opacity-0"}`}>
+                    <span className="w-12 h-[1px] bg-green-500/30" />
+                    <span className="text-[#7dcc85]/60 text-xs">✦</span>
+                    <span className="w-12 h-[1px] bg-green-500/30" />
                 </div>
 
-                <p
-                    id="sw-sb"
-                    style={{
-                        fontWeight: 300, fontSize: 12, letterSpacing: 3,
-                        textTransform: 'uppercase', color: 'rgba(244,249,240,0)',
-                        marginBottom: 32, transition: 'color 0.8s',
-                    }}
-                >
-                    The best prices, crafted just for you
+                <p id="sw-sb" className={`text-[12px] tracking-[3px] uppercase text-white/50 mb-10 transition-opacity duration-1000 ${visibleIds.has("sw-sb") ? "opacity-100" : "opacity-0"}`}>
+                    Siz uchun eng yaxshi narxlar, faqat bizda
                 </p>
 
-                <button
-                    id="sw-bt"
-                    style={{
-                        fontFamily: "'Jost', sans-serif", fontSize: 10, letterSpacing: 4,
-                        textTransform: 'uppercase', color: '#071a0e', background: '#7dcc85',
-                        border: 'none', padding: '14px 52px', cursor: 'pointer',
-                        borderRadius: 1, opacity: 0, transition: 'opacity 0.7s, background 0.2s',
-                    }}
-                    onMouseOver={e => e.currentTarget.style.background = '#a0e0a8'}
-                    onMouseOut={e => e.currentTarget.style.background = '#7dcc85'}
-                >
-                    Start Your Journey →
+                <button id="sw-bt" className={`bg-[#7dcc85] text-[#071a0e] text-[11px] font-bold tracking-[4px] uppercase px-14 py-5 hover:bg-white hover:scale-105 transition-all duration-500 border-none cursor-pointer ${visibleIds.has("sw-bt") ? "opacity-100" : "opacity-0"}`}>
+                    SAYOHATNI BOSHLASH →
                 </button>
             </div>
 
-            {/* Bottom stats */}
-            <div style={{
-                position: 'absolute', bottom: 28, left: 0, right: 0,
-                display: 'flex', justifyContent: 'center', alignItems: 'center',
-                gap: 36, zIndex: 10,
-            }}>
+            {/* Bottom Stats */}
+            <div className="absolute bottom-10 flex gap-10 z-10">
                 {[
-                    ['sw-s0', '50+', 'Destinations'],
-                    ['sw-s1', '30%', 'Off'],
-                    ['sw-s2', '5★', 'Service'],
-                ].map(([id, num, lbl], i) => (
-                    <React.Fragment key={id}>
-                        {i > 0 && <div style={{ width: 0.5, height: 28, background: 'rgba(125,204,133,0.2)' }} />}
-                        <div id={id} style={statStyle}>
-                            <div style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 22, color: '#a0e0a8' }}>{num}</div>
-                            <div style={{ fontSize: 8, letterSpacing: 2.5, textTransform: 'uppercase', color: 'rgba(244,249,240,0.38)', marginTop: 3 }}>{lbl}</div>
-                        </div>
-                    </React.Fragment>
+                    ["sw-s0", "50+", "YONALISHLAR"],
+                    ["sw-s1", "30%", "CHEGIRMA"],
+                    ["sw-s2", "5★", "XIZMAT"],
+                ].map(([id, num, lbl]) => (
+                    <div key={id} id={id} className={`text-center transition-opacity duration-1000 ${visibleIds.has(id) ? "opacity-100" : "opacity-0"}`}>
+                        <div className="text-[#a0e0a8] text-3xl" style={{ fontFamily: "'Cormorant Garamond', serif" }}>{num}</div>
+                        <div className="text-[8px] tracking-widest text-white/30 mt-1 uppercase">{lbl}</div>
+                    </div>
                 ))}
             </div>
         </section>
-    )
+    );
 }

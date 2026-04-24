@@ -12,18 +12,19 @@ import 'swiper/css/pagination';
 import 'swiper/css/effect-coverflow';
 
 export default function SalesSlider({ sales }) {
+  if (!sales || sales.length === 0) return null;
+  
   // Faqat 5 ta element bilan ishlashni kafolatlaymiz
   const topSales = sales.slice(0, 5);
 
   return (
     <div className="relative px-4 md:px-14 group">
-      
       <Swiper
         modules={[Navigation, Pagination, Autoplay, EffectCoverflow]}
         effect={'coverflow'}
         grabCursor={true}
         centeredSlides={true}
-        loop={topSales.length > 3} // Faqat slaydlar yetarli bo'lsa loop ishlaydi
+        loop={topSales.length > 2}
         slidesPerView={1}
         coverflowEffect={{
           rotate: 0,
@@ -60,6 +61,7 @@ export default function SalesSlider({ sales }) {
                     src={tour.img} 
                     alt={tour.title}
                     fill
+                    sizes="(max-width: 768px) 100vw, 33vw"
                     className="object-cover group-hover/card:scale-105 transition-transform duration-700"
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-black via-black/20 to-transparent" />
@@ -76,8 +78,8 @@ export default function SalesSlider({ sales }) {
                       {tour.title}
                     </h3>
                     <div className="flex items-center gap-4">
-                      <span className="text-3xl font-black text-white">${discountPrice}</span>
-                      <span className="text-lg text-zinc-400 line-through opacity-50">${tour.price}</span>
+                      <span className="text-3xl font-black text-white">${discountPrice.toLocaleString()}</span>
+                      <span className="text-lg text-zinc-400 line-through opacity-50">${tour.price.toLocaleString()}</span>
                     </div>
                   </div>
                 </div>

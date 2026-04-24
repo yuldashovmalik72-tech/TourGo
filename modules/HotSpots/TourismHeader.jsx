@@ -6,22 +6,30 @@ import Link from 'next/link';
 
 export default function TourismHeader() {
     const [isVideoVisible, setIsVideoVisible] = useState(false);
+    const [mounted, setMounted] = useState(false);
     const videoRef = useRef(null);
 
-    // Video paydo bo'lganda uni majburiy yurgizish
+    useEffect(() => {
+        setMounted(true);
+    }, []);
+
     useEffect(() => {
         if (isVideoVisible && videoRef.current) {
-            videoRef.current.play().catch(error => {
-                console.error("Autoplay muvaffaqiyatsiz tugadi:", error);
-            });
+            const playPromise = videoRef.current.play();
+            if (playPromise !== undefined) {
+                playPromise.catch(error => {
+                    // Silently handle the play interruption
+                    console.log("Autoplay waiting for user interaction or mount.");
+                });
+            }
         }
     }, [isVideoVisible]);
 
+    if (!mounted) return null;
+
     return (
         <header className="relative w-full h-[85vh] bg-[#0a0a0a] overflow-hidden flex items-center">
-            {/* 1. Background Layer */}
             <div className="absolute inset-0 z-0">
-                {/* Dastlabki Rasm Animatsiyasi */}
                 <motion.img
                     initial={{ scale: 1.2, opacity: 1 }}
                     animate={{ scale: 1 }}
@@ -34,32 +42,25 @@ export default function TourismHeader() {
                     alt="Tourism Background"
                 />
 
-                {/* Video Qatlam */}
                 {isVideoVisible && (
-                    <motion.video
+                    <video
                         ref={videoRef}
-                        initial={{ opacity: 0 }}
-                        animate={{ opacity: 0.6 }}
-                        transition={{ duration: 1.5 }}
                         loop
                         muted
                         playsInline
-                        className="absolute inset-0 w-full h-full object-cover"
+                        autoPlay
+                        className="absolute inset-0 w-full h-full object-cover opacity-60"
                     >
-                        {/* Video manzilini shu yerga qo'ying */}
                         <source src="https://assets.mixkit.co/videos/preview/mixkit-boat-on-a-lake-with-mountains-in-the-background-42023-large.mp4" type="video/mp4" />
-                    </motion.video>
+                    </video>
                 )}
 
-                {/* Overlay Gradiantlar */}
                 <div className="absolute inset-0 bg-gradient-to-r from-[#0a0a0a] via-transparent to-transparent z-[1]" />
                 <div className="absolute inset-0 bg-gradient-to-t from-[#0a0a0a] via-transparent to-[#1a4d2e]/20 z-[1]" />
             </div>
 
-            {/* 2. Asosiy Kontent */}
             <div className="container mx-auto px-6 relative z-10">
                 <div className="max-w-3xl">
-                    {/* Badge */}
                     <motion.div
                         initial={{ x: -50, opacity: 0 }}
                         animate={{ x: 0, opacity: 1 }}
@@ -72,7 +73,6 @@ export default function TourismHeader() {
                         </span>
                     </motion.div>
 
-                    {/* Sarlavha */}
                     <motion.h1
                         initial={{ y: 30, opacity: 0 }}
                         animate={{ y: 0, opacity: 1 }}
@@ -83,7 +83,6 @@ export default function TourismHeader() {
                         Kashf Et
                     </motion.h1>
 
-                    {/* Tavsif */}
                     <motion.p
                         initial={{ y: 30, opacity: 0 }}
                         animate={{ y: 0, opacity: 1 }}
@@ -93,7 +92,6 @@ export default function TourismHeader() {
                         Dunyoning eng yashil burchaklariga unutilmas sayohat. Biz bilan tabiatning sof go'zalligini his qiling va yangi ufqlarni zabt eting.
                     </motion.p>
 
-                    {/* Tugmalar */}
                     <motion.div
                         initial={{ y: 30, opacity: 0 }}
                         animate={{ y: 0, opacity: 1 }}
@@ -112,7 +110,6 @@ export default function TourismHeader() {
                 </div>
             </div>
 
-            {/* Dekorativ aylana */}
             <motion.div
                 animate={{ rotate: 360 }}
                 transition={{ duration: 25, repeat: Infinity, ease: "linear" }}
